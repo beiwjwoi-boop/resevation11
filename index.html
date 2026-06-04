@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة التسكين - فندق قصر العليان</title>
+    <style>
+        /* --- المتغيرات والتنسيق العام --- */
+        :root {
+            --bg-dark: #121214;
+            --bg-card: #1a1a1e;
+            --purple-light: #9d4edd;
+            --purple-dim: #3c165a;
+            --text-main: #f8f9fa;
+            --text-muted: #a0a0a5;
+            
+            --gradient-green: linear-gradient(135deg, #1e7e34, #2ecc71);
+            --gradient-yellow: linear-gradient(135deg, #d39e00, #f1c40f);
+            --gradient-red: linear-gradient(135deg, #bd2130, #e74c3c);
+            --gradient-gray: linear-gradient(135deg, #495057, #6c757d);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* --- شاشة تسجيل الدخول --- */
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #1e1e24 0%, #0c0c0e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 1;
+            pointer-events: auto;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .login-box {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            border: 1px solid rgba(157, 78, 221, 0.2);
+            text-align: center;
+            width: 350px;
+        }
+
+        .login-box h2 { margin-bottom: 20px; color: var(--purple-light); font-size: 24px; }
+        .login-box input {
+            width: 100%; padding: 12px; border: 2px solid #2d2d35; border-radius: 8px;
+            background: #121214; color: white; font-size: 18px; text-align: center; margin-bottom: 20px; outline: none;
+        }
+        .login-box button {
+            background: var(--purple-light); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold;
+        }
+
+        /* --- الواجهة الرئيسية --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            padding: 20px 30px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border-bottom: 3px solid var(--purple-light);
+        }
+
+        .logo-area h1 {
+            font-size: 24px;
+            background: linear-gradient(45deg, #fff, var(--purple-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .top-right-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            position: relative;
+        }
+
+        /* القائمة المنسدلة للـ Category */
+        .category-dropdown-menu {
+            position: absolute;
+            top: 50px; right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--purple-light);
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            width: 250px;
+            display: none;
+            flex-direction: column;
+            z-index: 1050;
+            padding: 8px 0;
+        }
+        .category-dropdown-menu.show { display: flex; }
+        
+        .dropdown-item {
+            padding: 10px 15px;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.2s;
+        }
+        .dropdown-item:hover { background: var(--purple-dim); color: var(--purple-light); }
+        .dropdown-divider { height: 1px; background: #333; margin: 6px 0; }
+
+        /* شريط التنبيه والموقع الحالي للـ Category */
+        .category-context-bar {
+            background: linear-gradient(90deg, #1d152b, var(--bg-card));
+            padding: 15px 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--purple-light);
+        }
+
+        /* لوحة المزايا المتقدمة تحت الهيدر */
+        .advanced-dashboard {
+            background: var(--bg-card); padding: 15px 20px; border-radius: 12px; margin-bottom: 20px;
+            display: flex; flex-wrap: wrap; gap: 15px; align-items: center; border: 1px solid rgba(157, 78, 221, 0.1);
+        }
+
+        .dashboard-group {
+            display: flex; align-items: center; gap: 8px; background: #121214; padding: 6px 12px; border-radius: 8px; border: 1px solid #2d2d35;
+        }
+        .dashboard-group label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+        .dashboard-group input[type="date"] { background: transparent; border: none; color: #fff; outline: none; font-size: 13px; cursor: pointer; }
+
+        .controls-bar {
+            display: flex; gap: 15px; align-items: center; background: var(--bg-card); padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;
+            transition: 0.2s; display: flex; align-items: center; gap: 8px; font-size: 13px;
+        }
+        .btn-purple { background: var(--purple-light); color: white; }
+        .btn-outline { background: transparent; border: 2px solid var(--purple-light); color: var(--purple-light); }
+        .btn-outline.active { background: var(--purple-light); color: white; }
+        
+        .stats-container { display: flex; gap: 12px; margin-right: auto; }
+        .stat-badge {
+            padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #252529; cursor: pointer; transition: all 0.2s ease; user-select: none; border: 2px solid transparent;
+        }
+        .stat-badge.filter-active {
+            background: #121214; border-color: var(--purple-light); box-shadow: 0 0 10px rgba(157, 78, 221, 0.4);
+        }
+
+        /* --- شريط الأدوار --- */
+        .floors-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 25px; }
+        .floor-tab {
+            background: var(--bg-card); color: var(--text-muted); padding: 10px 16px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-size: 14px;
+        }
+        .floor-tab.active { background: var(--purple-dim); color: var(--purple-light); border: 1px solid var(--purple-light); font-weight: bold; }
+
+        /* --- حاوية الغرف الأساسية --- */
+        .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; margin-bottom: 60px; }
+
+        /* --- تصميم كرت الغرفة المطور --- */
+        .room-card {
+            background: var(--gradient-green); border-radius: 8px; padding: 10px; position: relative;
+            transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; justify-content: space-between; min-height: 115px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .select-mode .room-card, .cat-manage-mode .room-card { cursor: pointer; }
+        .room-card.selected { outline: 3px solid var(--purple-light); box-shadow: 0 0 15px rgba(157, 78, 221, 0.8); }
+        
+        .room-card.in-category-pool { outline: 3px solid #2ecc71; box-shadow: 0 0 12px rgba(46, 204, 113, 0.5); }
+        .room-card.not-in-category-pool { opacity: 0.35; filter: grayscale(40%); }
+
+        .room-card.status-occupied { background: var(--gradient-yellow); }
+        .room-card.status-checkout { background: var(--gradient-red); }
+        .room-card.status-stopped { background: var(--gradient-gray); }
+
+        .room-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; text-shadow: 1px 1px 2px rgba(0,0,0,0.6); direction: ltr; }
+        .room-number { font-size: 14px; font-weight: bold; color: #fff; display: flex; gap: 4px; flex-row-reverse: row; }
+        
+        .room-actions { display: flex; gap: 4px; }
+        .mini-btn {
+            width: 20px; height: 20px; border-radius: 4px; border: none; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; cursor: pointer; color: white; background: rgba(0, 0, 0, 0.4);
+        }
+
+        .room-info-box {
+            background: rgba(0, 0, 0, 0.65); border-radius: 6px; padding: 6px; font-size: 10.5px; color: #f1f2f6; line-height: 1.4; border: 1px solid rgba(255, 255, 255, 0.05); margin-top: auto;
+        }
+        .stop-reason-text { color: #ffbe0b; font-style: italic; }
+        .floor-badge { font-size: 9px; background: rgba(255, 255, 255, 0.2); padding: 1px 4px; border-radius: 4px; color: #fff; direction: rtl; }
+
+        /* --- القوائم المنبثقة العادية --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+            display: flex; justify-content: center; align-items: center; z-index: 1200; opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content { background: var(--bg-card); padding: 25px; border-radius: 12px; width: 380px; border: 1px solid var(--purple-light); }
+        
+        /* النافذة الخاصة الكبيرة للشركات */
+        .modal-content.large-width { width: 850px; max-width: 95%; display: flex; gap: 25px; flex-wrap: wrap; }
+        .company-side-form { flex: 1; min-width: 280px; }
+        .company-side-list { flex: 1.5; min-width: 320px; border-right: 1px solid #333; padding-right: 20px; max-height: 400px; overflow-y: auto; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px; background: #121214; border: 1px solid #333; border-radius: 6px; color: white; outline: none;
+        }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; }
+
+        /* تصميم جدول عرض الشركات المسجلة */
+        .company-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: right; }
+        .company-table th { background: #121214; color: var(--purple-light); padding: 8px; border: 1px solid #2d2d35; }
+        .company-table td { padding: 8px; border: 1px solid #2d2d35; color: var(--text-main); }
+        .company-table tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+        .btn-delete-mini { background: #c0392b; color: white; border: none; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+        .btn-delete-mini:hover { background: #e74c3c; }
+
+        /* التذييل والأزرار بالأسفل */
+        footer { 
+            display: flex; justify-content: space-between; align-items: center; padding: 20px; color: #44444a; font-size: 13px; margin-top: 40px; border-top: 1px solid #1a1a1e; 
+        }
+        .footer-reset-btn {
+            background: transparent; color: #941a1a; border: 1px dashed #941a1a; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; transition: 0.2s;
+        }
+        .footer-reset-btn:hover { background: #941a1a; color: #fff; }
+
+        .search-input { background: #121214; border: 1px solid #333; color: white; padding: 8px 15px; border-radius: 20px; outline: none; font-size: 13px; width: 280px; }
+        .filter-alert-bar {
+            background: var(--purple-dim); color: var(--purple-light); padding: 10px; border-radius: 8px; margin-bottom: 15px; display: none; justify-content: space-between; align-items: center; font-size: 14px; border: 1px solid var(--purple-light);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة تسجيل الدخول السري -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>قصر العليان لتسكين الفنادق</h2>
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">يرجى إدخال رمز الأمان للوصول للنظام</p>
+            <input type="password" id="pass-input" placeholder="•••••" maxlength="5">
+            <button onclick="checkPassword()" class="btn btn-purple" style="width:100%">دخول النظام</button>
+            <div class="error-msg" id="login-error" style="color:red; display:none; margin-top:10px;">الرمز السري غير صحيح!</div>
+        </div>
+    </div>
+
+    <!-- الواجهة الرئيسية العليا -->
+    <header>
+        <div class="logo-area">
+            <h1>إدارة التسكين لفندق قصر العليان</h1>
+            <p style="font-size: 12px; color: var(--text-muted);">نظام ذكي متكامل للمراقبة والمتابعة الفورية</p>
+        </div>
+        
+        <div class="top-right-actions">
+            <button class="btn btn-purple" id="category-main-trigger" onclick="toggleCategoryMenu(event)">📁 Category (التصنيفات)</button>
+            
+            <div class="category-dropdown-menu" id="category-dropdown-menu">
+                <div id="dropdown-items-list"></div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" style="color: var(--purple-light); font-weight: bold;" onclick="createNewCategoryFromMenu()">➕ إضافة كاتجري جديد</div>
+            </div>
+
+            <input type="text" class="search-input" id="search-box" placeholder="بحث برقم غرفة، شركة، مندوب، هاتف..." oninput="searchRooms()">
+        </div>
+    </header>
+
+    <!-- شريط الموضع والسياق للـ Category الحالي -->
+    <div class="category-context-bar" id="category-context-bar">
+        <div>
+            <span style="color: var(--text-muted); font-size: 13px;">أنت تتصفح حالياً كاتجري:</span>
+            <h2 id="current-category-name-display" style="color: #fff; margin-top: 4px;">اسم الكاتجري</h2>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-outline" id="manage-cat-rooms-btn" style="border-color:#2ecc71; color:#2ecc71;" onclick="toggleCategoryManagementMode()">➕ إدارة غرف الكاتجري (بالنقر)</button>
+            <button class="btn btn-outline" style="border-color:#f1c40f; color:#f1c40f;" onclick="renameCategoryFromView()">✏️ تعديل اسم التصنيف</button>
+            <button class="btn" style="background:#c0392b; color:#fff;" onclick="deleteCategoryFromView()">🗑️ حذف التصنيف</button>
+            <button class="btn btn-purple" style="background: #fff; color: #121214;" onclick="exitCategoryView()">🔙 العودة للشاشة الرئيسية</button>
+        </div>
+    </div>
+
+    <!-- لوحة المزايا المتقدمة للفلاتر وإدارة الشركات -->
+    <div class="advanced-dashboard" id="advanced-dashboard-panel">
+        <div class="dashboard-group">
+            <label>📅 فلترة وقت الدخول:</label>
+            <input type="date" id="filter-checkin-date" onchange="filterBySpecificDate('checkin')">
+        </div>
+        <div class="dashboard-group">
+            <label>📅 فلترة وقت الخروج:</label>
+            <input type="date" id="filter-checkout-date" onchange="filterBySpecificDate('checkout')">
+        </div>
+        <button class="btn btn-purple" style="padding: 6px 12px;" onclick="openCompanyModal()">🏢 دليل الشركات والمسجلين</button>
+    </div>
+
+    <!-- شريط التحكم والأدوات الإدارية -->
+    <div class="controls-bar">
+        <button class="btn btn-outline" id="multi-select-btn" onclick="toggleSelectMode()">⚙️ تحديد متعدد للغرف</button>
+        <button class="btn btn-outline" id="select-all-btn" style="display: none; border-color: #2ecc71; color: #2ecc71;" onclick="selectAllCurrentRooms()">✔️ تحديد الكل في هذا الدور</button>
+
+        <div id="batch-actions" style="display: none; gap: 10px;">
+            <button class="btn btn-purple" onclick="openBatchModal()">📝 تعيين بيانات للمحدد</button>
+            <button class="btn" style="background:#c0392b; color:white;" onclick="resetSelectedRooms()"># إعادة تأهيل المحدد</button>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-badge" id="badge-empty" style="color: var(--room-green)" onclick="toggleStatFilter('empty')">🟢 متاح: <span id="stat-empty">540</span></div>
+            <div class="stat-badge" id="badge-occupied" style="color: var(--room-yellow)" onclick="toggleStatFilter('occupied')">🟡 ساكنة: <span id="stat-occupied">0</span></div>
+            <div class="stat-badge" id="badge-checkout" style="color: var(--room-red)" onclick="toggleStatFilter('checkout')">🔴 مغادرة اليوم: <span id="stat-checkout">0</span></div>
+            <div class="stat-badge" id="badge-stopped" style="color: #6c757d" onclick="toggleStatFilter('stopped')">⚪ موقوفة: <span id="stat-stopped">0</span></div>
+        </div>
+    </div>
+
+    <!-- شريط الفلاتر العامة النشطة -->
+    <div class="filter-alert-bar" id="filter-status-bar">
+        <span id="filter-alert-text">عرض تصنيف الغرف المفلترة حالياً...</span>
+        <button class="btn btn-purple" style="padding: 4px 10px; font-size: 12px;" onclick="clearAllFilters()">إلغاء الفلترة والعودة للأدوار</button>
+    </div>
+
+    <!-- شريط التبديل بين الأدوار -->
+    <div class="floors-tabs" id="floors-container"></div>
+    
+    <!-- شبكة عرض الغرف -->
+    <div class="rooms-grid" id="rooms-container"></div>
+
+    <!-- نافذة تعديل بيانات الغرفة -->
+    <div class="modal-overlay" id="room-modal">
+        <div class="modal-content">
+            <h3 id="modal-title">تعيين بيانات الغرفة</h3>
+            <div class="form-group">
+                <label>حالة الغرفة</label>
+                <select id="input-status" onchange="toggleModalFields()">
+                    <option value="normal">طبيعية (متاحة / تسكين)</option>
+                    <option value="stopped">⚠️ إيقاف الغرفة (خارج الخدمة)</option>
+                </select>
+            </div>
+            <div id="booking-fields">
+                <div class="form-group">
+                    <label>اختار الشركة</label>
+                    <select id="input-company-select" onchange="syncCompanyInput()"></select>
+                </div>
+                <div class="form-group" style="display:none;"><input type="text" id="input-company"></div>
+                <div class="form-group"><label>تاريخ الدخول</label><input type="date" id="input-checkin"></div>
+                <div class="form-group"><label>تاريخ الخروج</label><input type="date" id="input-checkout"></div>
+            </div>
+            <div id="stop-fields" style="display: none;">
+                <div class="form-group"><label>سبب إيقاف الغرفة</label><input type="text" id="input-reason" placeholder="صيانة سباكة، دهان..."></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background: #333; color: white;" onclick="closeModal()">إلغاء</button>
+                <button class="btn btn-purple" onclick="saveRoomData()">حفظ البيانات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة دليل الشركات المحدثة -->
+    <div class="modal-overlay" id="company-modal">
+        <div class="modal-content large-width">
+            
+            <!-- الجزء الأيمن: نموذج الإضافة الجديد -->
+            <div class="company-side-form">
+                <h3 style="color: var(--purple-light); margin-bottom: 15px;">🏢 إضافة شركة جديدة</h3>
+                <div class="form-group"><label>اسم الشركة الرسمي *</label><input type="text" id="comp-name" placeholder="مثال: شركة سابك"></div>
+                <div class="form-group"><label>اسم المندوب</label><input type="text" id="comp-agent" placeholder="اسم المندوب المسؤول"></div>
+                <div class="form-group"><label>رقم التواصل للمندوب</label><input type="tel" id="comp-phone" placeholder="05xxxxxxxx"></div>
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button class="btn btn-purple" style="flex: 1; justify-content: center;" onclick="saveNewCompany()">➕ تسجيل الشركة</button>
+                </div>
+            </div>
+
+            <!-- الجزء الأيسر: جدول عرض الشركات المسجلة حالياً -->
+            <div class="company-side-list">
+                <h3 style="color: #fff; margin-bottom: 15px;">📋 دليل الشركات المسجلة حالياً</h3>
+                <div id="company-table-container">
+                    <!-- يتم بناؤه عبر الجافا سكربت تلقائياً -->
+                </div>
+            </div>
+
+            <!-- فوتر النافذة للإغلاق الموحد -->
+            <div class="modal-footer" style="width: 100%; border-top: 1px solid #333; padding-top: 15px; margin-top: 0;">
+                <button class="btn" style="background: #333; color: white;" onclick="closeCompanyModal()">إغلاق الدليل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- تذييل الصفحة -->
+    <footer>
+        <button class="footer-reset-btn" onclick="secureSystemReset()">⚠️ إعادة ضبط المصنع</button>
+        <div>حقوق الطبع محفوظة © ٢٠٢٦ - تصميم وتنفيذ الذكاء الاصطناعي بإشراف المطور محمد عبدالقادر</div>
+    </footer>
+
+    <script>
+        const TOTAL_FLOORS = 15;
+        const ROOMS_PER_FLOOR = 36;
+        let currentFloor = 1;
+        let isSelectMode = false;
+        let selectedRooms = [];
+        let activeTarget = null;
+        
+        let activeStatFilter = null; 
+        let dateFilterType = null; 
+        let selectedFilterDate = null; 
+        
+        let activeCategoryId = null; 
+        let isCatManageMode = false;
+
+        let hotelData = JSON.parse(localStorage.getItem('hotel_gaser_data')) || {};
+        let companiesList = JSON.parse(localStorage.getItem('hotel_gaser_companies')) || [];
+        let categories = JSON.parse(localStorage.getItem('hotel_gaser_categories')) || [];
+
+        function checkPassword() {
+            const pass = document.getElementById('pass-input').value;
+            if(pass === "00005") {
+                const screen = document.getElementById('login-screen');
+                screen.style.opacity = '0';
+                screen.style.pointerEvents = 'none';
+                setTimeout(() => {
+                    screen.style.display = 'none';
+                }, 400);
+            } else {
+                const err = document.getElementById('login-error');
+                err.style.display = 'block';
+                setTimeout(() => err.style.display = 'none', 2500);
+            }
+        }
+
+        function secureSystemReset() {
+            const pass = prompt("الرجاء إدخال رمز الأمان لإتمام عملية مسح وضبط المصنع للموقع كاملاً:");
+            if (pass === null) return;
+
+            if (pass === "00004") {
+                const finalConfirm = confirm("⚠️ تنبيه أمني خطير!\nهل أنت متأكد تماماً من حذف كافة البيانات؟");
+                
+                if (finalConfirm) {
+                    localStorage.removeItem('hotel_gaser_data');
+                    localStorage.removeItem('hotel_gaser_companies');
+                    localStorage.removeItem('hotel_gaser_categories');
+                    
+                    hotelData = {}; companiesList = []; categories = [];
+                    
+                    exitCategoryView();
+                    clearAllFilters(true);
+                    currentFloor = 1;
+                    
+                    generateFloors();
+                    renderRooms();
+                    alert("✅ تم بنجاح تهيئة وإعادة ضبط الموقع طازة وبأعلى كفاءة.");
+                } else {
+                    alert("ℹ️ تم إلغاء عملية إعادة الضبط، وبيانات الفندق آمنة تماماً.");
+                }
+            } else {
+                alert("❌ رمز الأمان غير صحيح! فشلت عملية إعادة الضبط.");
+            }
+        }
+
+        function generateFloors() {
+            const container = document.getElementById('floors-container');
+            container.innerHTML = '';
+            for(let f=1; f<=TOTAL_FLOORS; f++) {
+                const tab = document.createElement('div');
+                tab.className = `floor-tab ${f === currentFloor ? 'active' : ''}`;
+                tab.innerText = `الدور ${f}`;
+                tab.onclick = () => {
+                    clearAllFilters();
+                    currentFloor = f;
+                    document.querySelectorAll('.floor-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    renderRooms();
+                };
+                container.appendChild(tab);
+            }
+        }
+
+        function getTodayDateString() {
+            const today = new Date(); today.setHours(0,0,0,0); return today;
+        }
+
+        function toggleModalFields() {
+            const status = document.getElementById('input-status').value;
+            if(status === 'stopped') {
+                document.getElementById('booking-fields').style.display = 'none';
+                document.getElementById('stop-fields').style.display = 'block';
+            } else {
+                document.getElementById('booking-fields').style.display = 'block';
+                document.getElementById('stop-fields').style.display = 'none';
+            }
+        }
+
+        function populateCompanySelect(selectedValue = "") {
+            const select = document.getElementById('input-company-select');
+            select.innerHTML = '<option value="">-- اختر شركة أو اكتب اسماً حراً --</option>';
+            companiesList.forEach(c => {
+                const opt = document.createElement('option'); opt.value = c.name; opt.innerText = c.name;
+                if(c.name === selectedValue) opt.selected = true;
+                select.appendChild(opt);
+            });
+            const customOpt = document.createElement('option'); customOpt.value = "CUSTOM_INPUT"; customOpt.innerText = "➕ كتابة اسم شركة أخرى غير مسجلة...";
+            select.appendChild(customOpt);
+            
+            if(selectedValue && !companiesList.some(c => c.name === selectedValue)) {
+                document.getElementById('input-company').value = selectedValue;
+                document.getElementById('input-company').parentElement.style.display = 'block';
+                customOpt.selected = true;
+            } else {
+                document.getElementById('input-company').value = selectedValue || "";
+                document.getElementById('input-company').parentElement.style.display = 'none';
+            }
+        }
+
+        function syncCompanyInput() {
+            const select = document.getElementById('input-company-select');
+            const inputDiv = document.getElementById('input-company').parentElement;
+            if(select.value === "CUSTOM_INPUT") {
+                document.getElementById('input-company').value = ""; inputDiv.style.display = 'block';
+            } else {
+                document.getElementById('input-company').value = select.value; inputDiv.style.display = 'none';
+            }
+        }
+
+        function toggleCategoryMenu(event) {
+            event.stopPropagation();
+            document.getElementById('category-dropdown-menu').classList.toggle('show');
+            buildCategoryDropdownItems();
+        }
+
+        document.addEventListener('click', () => {
+            document.getElementById('category-dropdown-menu').classList.remove('show');
+        });
+
+        function buildCategoryDropdownItems() {
+            const container = document.getElementById('dropdown-items-list');
+            container.innerHTML = '';
+            if(categories.length === 0) {
+                container.innerHTML = `<div style="padding:8px 15px; color:var(--text-muted); font-size:12px; text-align:center;">لا توجد تصنيفات حالياً.</div>`;
+                return;
+            }
+            categories.forEach(cat => {
+                const item = document.createElement('div');
+                item.className = 'dropdown-item';
+                item.innerHTML = `<span>📁 ${cat.name}</span><span style="font-size:11px; color:var(--purple-light); background:var(--purple-dim); padding:1px 6px; border-radius:8px;">${cat.rooms.length} غرفة</span>`;
+                item.onclick = () => switchToCategoryView(cat.id);
+                container.appendChild(item);
+            });
+        }
+
+        function createNewCategoryFromMenu() {
+            const name = prompt("أدخل اسم الكاتجري المخصص الجديد:");
+            if(!name || name.trim() === "") return;
+            const newCat = { id: 'cat_' + Date.now(), name: name.trim(), rooms: [] };
+            categories.push(newCat);
+            localStorage.setItem('hotel_gaser_categories', JSON.stringify(categories));
+            switchToCategoryView(newCat.id);
+        }
+
+        function switchToCategoryView(catId) {
+            activeCategoryId = catId; isCatManageMode = false;
+            const cat = categories.find(c => c.id === catId);
+            document.getElementById('current-category-name-display').innerText = cat.name;
+            document.getElementById('category-context-bar').style.display = 'flex';
+            document.getElementById('floors-container').style.display = 'none';
+            document.getElementById('advanced-dashboard-panel').style.display = 'none';
+            document.getElementById('manage-cat-rooms-btn').classList.remove('active');
+            document.getElementById('manage-cat-rooms-btn').innerText = "➕ إدارة غرف الكاتجري (بالنقر)";
+            clearAllFilters(true); renderRooms();
+        }
+
+        function exitCategoryView() {
+            activeCategoryId = null; isCatManageMode = false;
+            document.getElementById('category-context-bar').style.display = 'none';
+            document.getElementById('floors-container').style.display = 'flex';
+            document.getElementById('advanced-dashboard-panel').style.display = 'flex';
+            document.getElementById('rooms-container').className = "rooms-grid";
+            renderRooms();
+        }
+
+        function toggleCategoryManagementMode() {
+            isCatManageMode = !isCatManageMode;
+            const btn = document.getElementById('manage-cat-rooms-btn');
+            const grid = document.getElementById('rooms-container');
+            if(isCatManageMode) {
+                btn.classList.add('active'); btn.innerText = "🛑 إنهاء وضع تعيين الغرف باللمس";
+                grid.className = "rooms-grid cat-manage-mode";
+            } else {
+                btn.classList.remove('active'); btn.innerText = "➕ إدارة غرف الكاتجري (بالنقر)";
+                grid.className = "rooms-grid";
+            }
+            renderRooms();
+        }
+
+        function renameCategoryFromView() {
+            const cat = categories.find(c => c.id === activeCategoryId);
+            const newName = prompt("تغيير اسم هذا الكاتجري الحالي إلى:", cat.name);
+            if(!newName || newName.trim() === "") return;
+            cat.name = newName.trim();
+            localStorage.setItem('hotel_gaser_categories', JSON.stringify(categories));
+            document.getElementById('current-category-name-display').innerText = cat.name;
+        }
+
+        function deleteCategoryFromView() {
+            if(confirm("هل أنت متأكد من حذف هذا الكاتجري نهائياً؟")) {
+                categories = categories.filter(c => c.id !== activeCategoryId);
+                localStorage.setItem('hotel_gaser_categories', JSON.stringify(categories));
+                exitCategoryView();
+            }
+        }
+
+        function createRoomCard(f, r, today) {
+            const roomId = `${f}${String(r).padStart(2, '0')}`;
+            const data = hotelData[roomId] || { isStopped: false, reason: '', company: '', checkin: '', checkout: '' };
+            const cat = activeCategoryId ? categories.find(c => c.id === activeCategoryId) : null;
+
+            if(activeCategoryId && !isCatManageMode) {
+                if(!cat.rooms.includes(roomId)) return null;
+            }
+
+            let currentStatus = 'empty';
+            let infoHTML = '<div style="color:rgba(255,255,255,0.4); text-align:center; padding-top:12px;">متاحة</div>';
+            let cardClasses = '';
+
+            if (data.isStopped) {
+                currentStatus = 'stopped'; cardClasses = 'status-stopped';
+                infoHTML = `<div class="stop-reason-text"><strong>موقوفة:</strong> ${data.reason || 'غير محدد'}</div>`;
+            } else if (data.checkin && data.checkout) {
+                const cIn = new Date(data.checkin); cIn.setHours(0,0,0,0);
+                const cOut = new Date(data.checkout); cOut.setHours(0,0,0,0);
+
+                if (today >= cIn && today < cOut) {
+                    currentStatus = 'occupied'; cardClasses = 'status-occupied';
+                    infoHTML = `<div><strong>الشركة:</strong> ${data.company}</div><div><strong>خروج:</strong> ${data.checkout}</div>`;
+                } else if (today.getTime() === cOut.getTime()) {
+                    currentStatus = 'checkout'; cardClasses = 'status-checkout';
+                    infoHTML = `<div><strong>الشركة:</strong> ${data.company}</div><div style="color:#ffccd5; font-weight:bold;">مغادرة اليوم ⚠️</div>`;
+                }
+            }
+
+            if (activeStatFilter && activeStatFilter !== currentStatus) return null;
+            if (selectedFilterDate) {
+                if (dateFilterType === 'checkin' && data.checkin !== selectedFilterDate) return null;
+                if (dateFilterType === 'checkout' && data.checkout !== selectedFilterDate) return null;
+            }
+
+            const card = document.createElement('div');
+            card.className = `room-card ${cardClasses}`;
+            card.setAttribute('data-id', roomId);
+            
+            if (selectedRooms.includes(roomId)) card.classList.add('selected');
+
+            if(activeCategoryId && isCatManageMode) {
+                if(cat.rooms.includes(roomId)) card.classList.add('in-category-pool');
+                else card.classList.add('not-in-category-pool');
+            }
+
+            card.innerHTML = `
+                <div class="room-header">
+                    <div class="room-actions">
+                        <button class="mini-btn" title="إعادة تأهيل" onclick="event.stopPropagation(); resetSingleRoom('${roomId}')">#</button>
+                        <button class="mini-btn" title="تعديل" onclick="event.stopPropagation(); openEditModal('${roomId}')">+</button>
+                    </div>
+                    <span class="room-number"><span class="floor-badge">دور ${f}</span><span>${roomId}</span></span>
+                </div>
+                <div class="room-info-box">${infoHTML}</div>
+            `;
+
+            card.onclick = () => {
+                if (activeCategoryId && isCatManageMode) {
+                    if(cat.rooms.includes(roomId)) {
+                        cat.rooms = cat.rooms.filter(id => id !== roomId);
+                        card.classList.remove('in-category-pool'); card.classList.add('not-in-category-pool');
+                    } else {
+                        cat.rooms.push(roomId); cat.rooms.sort((a,b) => parseInt(a) - parseInt(b));
+                        card.classList.remove('not-in-category-pool'); card.classList.add('in-category-pool');
+                    }
+                    localStorage.setItem('hotel_gaser_categories', JSON.stringify(categories));
+                } else if (isSelectMode) {
+                    card.classList.toggle('selected');
+                    if (card.classList.contains('selected')) { if(!selectedRooms.includes(roomId)) selectedRooms.push(roomId); } 
+                    else { selectedRooms = selectedRooms.filter(id => id !== roomId); }
+                    document.getElementById('batch-actions').style.display = selectedRooms.length > 0 ? 'flex' : 'none';
+                } else {
+                    openEditModal(roomId);
+                }
+            };
+            return card;
+        }
+
+        function renderRooms() {
+            const container = document.getElementById('rooms-container');
+            container.innerHTML = ''; const today = getTodayDateString();
+
+            for (let f = 1; f <= TOTAL_FLOORS; f++) {
+                if (!activeCategoryId && !activeStatFilter && !selectedFilterDate && f !== currentFloor) continue;
+                for (let r = 1; r <= ROOMS_PER_FLOOR; r++) {
+                    const card = createRoomCard(f, r, today);
+                    if (card) container.appendChild(card);
+                }
+            }
+            if(activeCategoryId && !isCatManageMode && container.innerHTML === "") {
+                container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px; font-size:14px;">هذا الكاتجري فارغ حالياً، اضغط على زر إدارة غرف الكاتجري بالأعلى لإضافة غرف إليه بنقرة واحدة!</div>`;
+            }
+            updateStats();
+        }
+
+        function selectAllCurrentRooms() {
+            if (!isSelectMode) return;
+            const visibleCards = document.querySelectorAll('.rooms-grid .room-card');
+            let newlyAdded = false;
+            visibleCards.forEach(card => {
+                const id = card.getAttribute('data-id');
+                if (!selectedRooms.includes(id)) { selectedRooms.push(id); card.classList.add('selected'); newlyAdded = true; }
+            });
+            if (!newlyAdded) {
+                visibleCards.forEach(card => {
+                    const id = card.getAttribute('data-id'); selectedRooms = selectedRooms.filter(item => item !== id); card.classList.remove('selected');
+                });
+            }
+            document.getElementById('batch-actions').style.display = selectedRooms.length > 0 ? 'flex' : 'none';
+        }
+
+        function filterBySpecificDate(type) {
+            clearAllFilters(false); dateFilterType = type;
+            if(type === 'checkin') {
+                selectedFilterDate = document.getElementById('filter-checkin-date').value;
+                document.getElementById('filter-checkout-date').value = '';
+                document.getElementById('filter-alert-text').innerText = `عرض الغرف التي تاريخ دخولها هو: ${selectedFilterDate} (الفندق كامل)`;
+            } else {
+                selectedFilterDate = document.getElementById('filter-checkout-date').value;
+                document.getElementById('filter-checkin-date').value = '';
+                document.getElementById('filter-alert-text').innerText = `عرض الغرف التي تاريخ خروجها هو: ${selectedFilterDate} (الفندق كامل)`;
+            }
+            if(selectedFilterDate) {
+                document.getElementById('filter-status-bar').style.display = 'flex';
+                document.getElementById('floors-container').style.opacity = '0.4'; document.getElementById('floors-container').style.pointerEvents = 'none';
+                renderRooms();
+            } else { clearAllFilters(); }
+        }
+
+        function toggleStatFilter(statusType) {
+            if (activeStatFilter === statusType) { clearAllFilters(); return; }
+            clearAllFilters(false); activeStatFilter = statusType;
+            document.getElementById(`badge-${statusType}`).classList.add('filter-active');
+            document.getElementById('filter-status-bar').style.display = 'flex';
+            document.getElementById('floors-container').style.opacity = '0.4'; document.getElementById('floors-container').style.pointerEvents = 'none';
+            renderRooms();
+        }
+
+        function clearAllFilters(resetInputs = true) {
+            activeStatFilter = null; selectedFilterDate = null; dateFilterType = null;
+            if(resetInputs) {
+                document.getElementById('filter-checkin-date').value = ''; document.getElementById('filter-checkout-date').value = '';
+            }
+            document.querySelectorAll('.stat-badge').forEach(b => b.classList.remove('filter-active'));
+            document.getElementById('filter-status-bar').style.display = 'none';
+            if(!activeCategoryId) {
+                document.getElementById('floors-container').style.opacity = '1'; document.getElementById('floors-container').style.pointerEvents = 'auto';
+            }
+            renderRooms();
+        }
+
+        function openCompanyModal() { 
+            document.getElementById('company-modal').classList.add('active'); 
+            renderCompaniesTable(); 
+        }
+        
+        function closeCompanyModal() { 
+            document.getElementById('company-modal').classList.remove('active'); 
+        }
+        
+        function renderCompaniesTable() {
+            const container = document.getElementById('company-table-container');
+            if(companiesList.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-muted); font-size:12px; font-style:italic; text-align:center; padding-top:20px;">لا توجد شركات مسجلة في الدليل حالياً.</p>`;
+                return;
+            }
+
+            let html = `
+                <table class="company-table">
+                    <thead>
+                        <tr>
+                            <th>الشركة</th>
+                            <th>المندوب</th>
+                            <th>رقم الهاتف</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            companiesList.forEach((comp, index) => {
+                html += `
+                    <tr>
+                        <td style="font-weight:600;">🏢 ${comp.name}</td>
+                        <td>${comp.agent || '<span style="color:#555;">-</span>'}</td>
+                        <td style="direction:ltr; text-align:right;">${comp.phone || '<span style="color:#555;">-</span>'}</td>
+                        <td>
+                            <button class="btn-delete-mini" onclick="deleteCompany(${index})">🗑️ حذف</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+        
+        function saveNewCompany() {
+            const name = document.getElementById('comp-name').value.trim();
+            const agent = document.getElementById('comp-agent').value.trim();
+            const phone = document.getElementById('comp-phone').value.trim();
+
+            if(!name) { alert("يرجى إدخال اسم الشركة!"); return; }
+            if(companiesList.some(c => c.name === name)) { alert("هذه الشركة مسجلة مسبقاً!"); return; }
+
+            companiesList.push({ name, agent, phone });
+            localStorage.setItem('hotel_gaser_companies', JSON.stringify(companiesList));
+            
+            document.getElementById('comp-name').value = ''; 
+            document.getElementById('comp-agent').value = ''; 
+            document.getElementById('comp-phone').value = '';
+            
+            renderCompaniesTable();
+        }
+
+        function deleteCompany(index) {
+            const compName = companiesList[index].name;
+            if(confirm(`هل أنت متأكد من حذف شركة "${compName}" من دليل النظام نهائياً؟`)) {
+                companiesList.splice(index, 1);
+                localStorage.setItem('hotel_gaser_companies', JSON.stringify(companiesList));
+                renderCompaniesTable(); 
+            }
+        }
+
+        function openEditModal(roomId) {
+            activeTarget = roomId;
+            document.getElementById('modal-title').innerText = `إدارة الغرفة (${roomId})`;
+            const data = hotelData[roomId] || { isStopped: false, reason: '', company: '', checkin: '', checkout: '' };
+            
+            document.getElementById('input-status').value = data.isStopped ? 'stopped' : 'normal';
+            document.getElementById('input-reason').value = data.reason || '';
+            document.getElementById('input-checkin').value = data.checkin || '';
+            document.getElementById('input-checkout').value = data.checkout || '';
+            
+            const matchedCompany = companiesList.find(c => c.name === data.company);
+            if(matchedCompany && (matchedCompany.agent || matchedCompany.phone)) {
+                document.getElementById('modal-title').innerText = `إدارة الغرفة (${roomId}) [${matchedCompany.agent || ''} - ${matchedCompany.phone || ''}]`;
+            }
+
+            populateCompanySelect(data.company);
+            toggleModalFields();
+            document.getElementById('room-modal').classList.add('active');
+        }
+
+        function openBatchModal() {
+            activeTarget = 'batch';
+            document.getElementById('modal-title').innerText = `تعديل جماعي لعدد (${selectedRooms.length}) غرفة`;
+            document.getElementById('input-status').value = 'normal'; document.getElementById('input-reason').value = '';
+            document.getElementById('input-checkin').value = ''; document.getElementById('input-checkout').value = '';
+            populateCompanySelect(""); toggleModalFields();
+            document.getElementById('room-modal').classList.add('active');
+        }
+
+        function closeModal() { document.getElementById('room-modal').classList.remove('active'); }
+
+        function saveRoomData() {
+            const status = document.getElementById('input-status').value;
+            const reason = document.getElementById('input-reason').value;
+            const company = document.getElementById('input-company').value.trim();
+            const checkin = document.getElementById('input-checkin').value;
+            const checkout = document.getElementById('input-checkout').value;
+            const isStopped = (status === 'stopped');
+
+            if (activeTarget === 'batch') {
+                selectedRooms.forEach(id => { hotelData[id] = { isStopped, reason, company, checkin, checkout }; });
+                toggleSelectMode();
+            } else {
+                hotelData[activeTarget] = { isStopped, reason, company, checkin, checkout };
+            }
+
+            localStorage.setItem('hotel_gaser_data', JSON.stringify(hotelData));
+            closeModal();
+            renderRooms();
+        }
+
+        function resetSingleRoom(roomId) {
+            if(confirm(`إعادة تأهيل الغرفة ${roomId}؟`)) {
+                delete hotelData[roomId];
+                localStorage.setItem('hotel_gaser_data', JSON.stringify(hotelData));
+                renderRooms();
+            }
+        }
+
+        function toggleSelectMode() {
+            isSelectMode = !isSelectMode; selectedRooms = [];
+            const btn = document.getElementById('multi-select-btn');
+            const selectAllBtn = document.getElementById('select-all-btn');
+            const grid = document.getElementById('rooms-container');
+            
+            if (isSelectMode) {
+                btn.classList.add('active'); btn.innerText = "❌ إلغاء التحديد";
+                selectAllBtn.style.display = 'inline-flex'; grid.classList.add('select-mode');
+            } else {
+                btn.classList.remove('active'); btn.innerText = "⚙️ تحديد متعدد للغرف";
+                selectAllBtn.style.display = 'none'; grid.classList.remove('select-mode');
+                document.getElementById('batch-actions').style.display = 'none';
+                document.querySelectorAll('.room-card').forEach(c => c.classList.remove('selected'));
+            }
+        }
+
+        function resetSelectedRooms() {
+            if(confirm(`إعادة تأهيل الغرف المحددة (${selectedRooms.length})؟`)) {
+                selectedRooms.forEach(id => delete hotelData[id]);
+                localStorage.setItem('hotel_gaser_data', JSON.stringify(hotelData));
+                toggleSelectMode();
+                renderRooms();
+            }
+        }
+
+        function updateStats() {
+            let empty = 540, occupied = 0, checkoutToday = 0, stopped = 0;
+            const today = getTodayDateString();
+
+            Object.keys(hotelData).forEach(key => {
+                const data = hotelData[key];
+                if (data.isStopped) { stopped++; empty--; } 
+                else if (data.checkin && data.checkout) {
+                    const cIn = new Date(data.checkin); cIn.setHours(0,0,0,0);
+                    const cOut = new Date(data.checkout); cOut.setHours(0,0,0,0);
+                    if (today >= cIn && today < cOut) { occupied++; empty--; }
+                    else if (today.getTime() === cOut.getTime()) { checkoutToday++; empty--; }
+                }
+            });
+
+            document.getElementById('stat-empty').innerText = empty;
+            document.getElementById('stat-occupied').innerText = occupied;
+            document.getElementById('stat-checkout').innerText = checkoutToday;
+            document.getElementById('stat-stopped').innerText = stopped;
+        }
+
+        function searchRooms() {
+            const query = document.getElementById('search-box').value.trim().toLowerCase();
+            if(!query) { renderRooms(); return; }
+            clearAllFilters(true);
+
+            const container = document.getElementById('rooms-container');
+            container.innerHTML = ''; const today = getTodayDateString();
+
+            const matchingCompanies = companiesList.filter(c => 
+                c.name.toLowerCase().includes(query) || c.agent.toLowerCase().includes(query) || c.phone.includes(query)
+            ).map(c => c.name.toLowerCase());
+
+            for(let f=1; f<=TOTAL_FLOORS; f++) {
+                for(let r=1; r<=ROOMS_PER_FLOOR; r++) {
+                    const roomId = `${f}${String(r).padStart(2, '0')}`;
+                    const data = hotelData[roomId] || { isStopped: false, reason: '', company: '', checkin: '', checkout: '' };
+                    const roomCompanyLower = data.company ? data.company.toLowerCase() : '';
+                    const roomReasonLower = data.reason ? data.reason.toLowerCase() : '';
+
+                    if(roomId.includes(query) || roomCompanyLower.includes(query) || roomReasonLower.includes(query) || matchingCompanies.includes(roomCompanyLower)) {
+                        const card = createRoomCard(f, r, today);
+                        if(card) {
+                            card.querySelector('.room-number').innerHTML = `<span class="floor-badge">دور ${f}</span> <span>${roomId}</span>`;
+                            container.appendChild(card);
+                        }
+                    }
+                }
+            }
+        }
+
+        generateFloors();
+        renderRooms();
+    </script>
+</body>
+</html>
